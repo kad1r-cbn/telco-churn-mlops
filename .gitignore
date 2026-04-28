@@ -1,0 +1,28 @@
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# PyInstaller/Build
+build/
+dist/
+*.egg-info/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE / Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# (Opsiyonel) Eğer model dosyası veya veri seti çok büyük olsaydı bunları gizlerdik. 
+# Ancak bu proje bir mülakat/challenge olduğu için değerlendiren kişinin doğrudan 
+# çalıştırabilmesi adına 'data/' ve 'model/' klasörlerini bilerek gizlemiyoruz.
