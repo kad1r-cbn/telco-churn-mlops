@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telco Churn Tahmin Motoru</title>
+    <!-- Chart.js CDN (Grafikler için) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Modern, Yüksek Kontrastlı, Merkezlenmiş Mimari */
+        body {
+            background-color: #050505;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .header-title { width: 90%; max-width: 1200px; margin-bottom: 20px; }
+        h1 {
+            color: #ffffff; border-bottom: 1px solid #2a004a;
+            padding-bottom: 15px; font-weight: 300; letter-spacing: 2px; margin: 0;
+        }
+        .container { display: flex; gap: 40px; width: 90%; max-width: 1200px; }
+
+        .form-section {
+            flex: 2; background-color: #0a0a0a; padding: 40px;
+            border: 1px solid #1a0033; border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+        .result-section {
+            flex: 1; background-color: #0a0a0a; padding: 40px;
+            border-radius: 8px; border-top: 4px solid #b19cd9;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+        }
+
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; }
+        label { display: block; margin-bottom: 8px; font-size: 0.85em; color: #d1c4e9; text-transform: uppercase; letter-spacing: 1px; }
+        select, input {
+            width: 100%; padding: 12px; background-color: #121212;
+            color: white; border: 1px solid #2a004a; border-radius: 4px;
+            font-size: 1em; transition: border-color 0.3s; box-sizing: border-box;
+        }
+        select:focus, input:focus { outline: none; border-color: #b19cd9; }
+
+        button {
+            width: 100%; padding: 18px; margin-top: 35px; background-color: #1a0033;
+            color: #b19cd9; border: 1px solid #8a2be2; font-size: 1.1em;
+            font-weight: bold; letter-spacing: 2px; cursor: pointer; transition: all 0.3s; border-radius: 4px;
+        }
+        button:hover { background-color: #8a2be2; color: #ffffff; box-shadow: 0 0 20px rgba(138, 43, 226, 0.4); }
+
+        .spinner { display: none; color: #b19cd9; font-weight: bold; margin-top: 15px; text-align: center; letter-spacing: 1px; }
+        #result-box { margin-top: 20px; display: none; width: 100%; }
+
+        .churn-text { color: #ffffff; font-size: 1.8em; font-weight: bold; text-shadow: 0 0 15px #ff4d4d; border-bottom: 2px solid #ff4d4d; padding-bottom: 10px; display: block; margin-bottom: 20px;}
+        .safe-text { color: #ffffff; font-size: 1.8em; font-weight: bold; text-shadow: 0 0 15px #b19cd9; border-bottom: 2px solid #b19cd9; padding-bottom: 10px; display: block; margin-bottom: 20px;}
+
+        .chart-container { position: relative; width: 100%; max-width: 250px; margin: 0 auto; }
+        .prob-overlay { position: absolute; top: 60%; left: 50%; transform: translate(-50%, -50%); font-size: 1.5em; font-weight: bold; color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="header-title">
+        <h1>■ Telco Churn Tahmin Motoru</h1>
+    </div>
+
+    <div class="container">
+        <!-- SOL PANEL: Veri Girişi -->
+        <div class="form-section">
+            <form id="churnForm">
+                <div class="grid">
+                    <div>
+                        <label>Cinsiyet</label>
+                        <select id="gender"><option>Female</option><option>Male</option></select>
+                    </div>
+                    <div>
+                        <label>Kıdemli (Senior)</label>
+                        <select id="senior"><option value="0">0</option><option value="1">1</option></select>
+                    </div>
+                    <div>
+                        <label>Partner</label>
+                        <select id="partner"><option>Yes</option><option>No</option></select>
+                    </div>
+                    <div>
+                        <label>Süre (Ay)</label>
+                        <input type="number" id="tenure" value="1" min="0">
+                    </div>
+                    <div>
+                        <label>Aylık Ücret</label>
+                        <input type="number" id="monthly" value="29.85" step="0.01">
+                    </div>
+                    <div>
+                        <label>Toplam Ücret</label>
+                        <input type="number" id="total" value="29.85" step="0.01">
+                    </div>
+                    <div>
+                        <label>Sözleşme</label>
+                        <select id="contract"><option>Month-to-month</option><option>One year</option><option>Two year</option></select>
+                    </div>
+                    <div>
+                        <label>İnternet</label>
+                        <select id="internet"><option>DSL</option><option>Fiber optic</option><option>No</option></select>
+                    </div>
+                    <div>
+                        <label>Ödeme</label>
+                        <select id="payment"><option>Electronic check</option><option>Mailed check</option><option>Bank transfer (automatic)</option><option>Credit card (automatic)</option></select>
+                    </div>
+                </div>
+                <button type="button" onclick="submitForm()">ANALİZİ BAŞLAT</button>
+                <div id="loading" class="spinner">Model Veriyi İşliyor...</div>
+            </form>
+        </div>
+
+        <!-- SAĞ PANEL: Analitik Sonuçlar ve Grafik -->
+        <div class="result-section">
+            <h3 style="color: #b19cd9; margin-top: 0; text-transform: uppercase; letter-spacing: 2px;">Sistem Çıktısı</h3>
+
+            <div id="result-box">
+                <span id="status"></span>
+
+                <!-- Chart.js Yarım Daire Hız Göstergesi -->
+                <div class="chart-container">
+                    <canvas id="probabilityChart"></canvas>
+                    <div id="prob-text" class="prob-overlay">0%</div>
+                </div>
+
+                <div style="margin-top: 30px; background-color: #121212; padding: 15px; border-radius: 4px; border: 1px solid #2a004a;">
+                    <span style="color:#d1c4e9; font-size: 0.9em; display:block; margin-bottom:5px;">SİSTEM ÖNERİSİ:</span>
+                    <span id="rec" style="color:white; font-weight: bold; font-size: 1.1em;"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let gaugeChart = null; // Grafiği hafızada tutmak için
+
+        async function submitForm() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result-box').style.display = 'none';
+
+            // Arka plana atılacak JSON verisi (Eksikleri sistem patlamasın diye sabit atıyoruz)
+            const payload = {
+                gender: document.getElementById('gender').value,
+                SeniorCitizen: parseInt(document.getElementById('senior').value),
+                Partner: document.getElementById('partner').value,
+                Dependents: "No",
+                tenure: parseInt(document.getElementById('tenure').value),
+                PhoneService: "Yes",
+                MultipleLines: "No",
+                InternetService: document.getElementById('internet').value,
+                OnlineSecurity: "No",
+                OnlineBackup: "No",
+                DeviceProtection: "No",
+                TechSupport: "No",
+                StreamingTV: "No",
+                StreamingMovies: "No",
+                Contract: document.getElementById('contract').value,
+                PaperlessBilling: "Yes",
+                PaymentMethod: document.getElementById('payment').value,
+                MonthlyCharges: parseFloat(document.getElementById('monthly').value),
+                TotalCharges: parseFloat(document.getElementById('total').value)
+            };
+
+            try {
+                // Docker içindeki FastAPI'ye istek
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('result-box').style.display = 'block';
+
+                // Verileri Ekrana Bas
+                const probValue = (result.probability * 100).toFixed(1);
+                document.getElementById('prob-text').innerText = '%' + probValue;
+                document.getElementById('rec').innerText = result.retention_recommendation;
+
+                const statusEl = document.getElementById('status');
+                let chartColor = '#b19cd9'; // Varsayılan Lila (Güvenli)
+
+                // Backend'den gelen 'Yes' (veya sayısal 1 gelme ihtimaline karşı) kontrolü
+                if (result.prediction === "Yes" || result.prediction === 1) {
+                    statusEl.innerText = 'RİSKLİ (CHURN)';
+                    statusEl.className = 'churn-text';
+                    chartColor = '#ff4d4d'; // Kırmızı (Riskli)
+                } else {
+                    statusEl.innerText = 'GÜVENLİ (SADIK)';
+                    statusEl.className = 'safe-text';
+                }
+
+                // Grafiği Çiz (Eğer daha önce çizilmişse yok et ve yenisini çiz)
+                const ctx = document.getElementById('probabilityChart').getContext('2d');
+                if (gaugeChart) { gaugeChart.destroy(); }
+
+                gaugeChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Ayrılma İhtimali', 'Güvende'],
+                        datasets: [{
+                            data: [probValue, 100 - probValue],
+                            backgroundColor: [chartColor, '#1a1a1a'],
+                            borderWidth: 0,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        rotation: -90,
+                        circumference: 180, // Sadece yarım daire (Gösterge)
+                        cutout: '80%', // İçini boşaltıyoruz
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { enabled: false }
+                        },
+                        animation: { animateScale: true, animateRotate: true }
+                    }
+                });
+
+            } catch (error) {
+                alert("API ile iletişim kurulamadı. Sunucu hatası.");
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

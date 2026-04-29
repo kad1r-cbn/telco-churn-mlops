@@ -2,5 +2,6 @@ fastapi
 uvicorn
 pydantic
 pandas
-scikit-learn
+scikit-learn==1.8.0
 joblib
+jinja2

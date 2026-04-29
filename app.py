@@ -4,19 +4,25 @@ import pandas as pd
 import joblib
 import uvicorn
 import os
+from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse
+from fastapi import Request
 
 app = FastAPI(
+
     title="Müşteri Kaybı (Churn) Tahmini API Servisi", 
     description="Telekom müşterilerinin ayrılma (churn) olasılığını tahmin eden ve teklif üreten API.",
     version="1.0"
 )
+templates = Jinja2Templates(directory="templates")
 
 # Global model değişkeni
 model = None
 
 # Modeli yükleme işlemi (API başlarken)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(BASE_DIR, "model", "churn_pipeline.pkl")
+#MODEL_PATH = os.path.join(BASE_DIR, "model", "churn_pipeline.pkl")
+MODEL_PATH = os.path.join(BASE_DIR, "churn_pipeline.pkl")
 try:
     if os.path.exists(MODEL_PATH):
         model = joblib.load(MODEL_PATH)
@@ -61,12 +67,12 @@ def generate_retention_offer(data: dict, probability: float):
     else:
         return "Şu an için özel bir işleme gerek yok"
 
-@app.get("/")
-def home():
-    return {
-        "message": "Telco Churn Tahmin API Servisine Hoş Geldiniz!", 
-        "docs": "Swagger arayüzü ve API testi için tarayıcıda '/docs' adresine gidin."
-    }
+#@app.get("/")
+#def home():
+ #   return {
+  #      "message": "Telco Churn Tahmin API Servisine Hoş Geldiniz!",
+   #     "docs": "Swagger arayüzü ve API testi için tarayıcıda '/docs' adresine gidin."
+   # }
 
 @app.post("/predict")
 def predict(customer: CustomerInput):
@@ -110,6 +116,10 @@ def health():
         "status": "healthy", 
         "model_loaded": model is not None
     }
+@app.get("/", response_class=HTMLResponse)
+async def read_root(request: Request):
+    # Parametreleri açıkça (keyword arguments) belirterek versiyon çakışmalarını eziyoruz.
+    return templates.TemplateResponse(request=request, name="index.html")
 
 if __name__ == "__main__":
     # Uvicorn ile sunucuyu başlat (http://localhost:8000)
